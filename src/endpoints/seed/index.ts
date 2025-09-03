@@ -9,6 +9,7 @@ import { imageHero1 } from './image-hero-1'
 import { post1 } from './post-1'
 import { post2 } from './post-2'
 import { post3 } from './post-3'
+import { seedLeads } from './seedLeads' // 👈 NEW
 
 const collections: CollectionSlug[] = [
   'categories',
@@ -18,6 +19,7 @@ const collections: CollectionSlug[] = [
   'forms',
   'form-submissions',
   'search',
+  'leads', // 👈 NEW: clear leads on reseed
 ]
 const globals: GlobalSlug[] = ['header', 'footer']
 
@@ -279,6 +281,11 @@ export const seed = async ({
       data: contactPageData({ contactForm: contactForm }),
     }),
   ])
+
+  // 👇 NEW: seed 20 back-dated leads (uses db layer to set past createdAt/updatedAt)
+  payload.logger.info(`— Seeding leads...`)
+  await seedLeads({ payload, req })
+  payload.logger.info(`— Seeded leads`)
 
   payload.logger.info(`— Seeding globals...`)
 

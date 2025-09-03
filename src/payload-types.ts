@@ -72,6 +72,7 @@ export interface Config {
     media: Media;
     categories: Category;
     users: User;
+    leads: Lead;
     redirects: Redirect;
     forms: Form;
     'form-submissions': FormSubmission;
@@ -88,6 +89,7 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
+    leads: LeadsSelect<false> | LeadsSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
@@ -103,10 +105,12 @@ export interface Config {
   globals: {
     header: Header;
     footer: Footer;
+    'lead-routing': LeadRouting;
   };
   globalsSelect: {
     header: HeaderSelect<false> | HeaderSelect<true>;
     footer: FooterSelect<false> | FooterSelect<true>;
+    'lead-routing': LeadRoutingSelect<false> | LeadRoutingSelect<true>;
   };
   locale: null;
   user: User & {
@@ -240,6 +244,8 @@ export interface Post {
     image?: (string | null) | Media;
     description?: string | null;
   };
+  editorialStatus?: ('inProgress' | 'review' | 'approved') | null;
+  publicationBlockedReason?: string | null;
   publishedAt?: string | null;
   authors?: (string | User)[] | null;
   populatedAuthors?:
@@ -736,6 +742,31 @@ export interface Form {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "leads".
+ */
+export interface Lead {
+  id: string;
+  name?: string | null;
+  email?: string | null;
+  company?: string | null;
+  message?: string | null;
+  lastAssignmentEmailAt?: string | null;
+  lastAssignmentEmailTo?: string | null;
+  lastAssignmentEmailMessageId?: string | null;
+  /**
+   * Employees
+   */
+  companySize?: ('small' | 'medium' | 'large') | null;
+  status?: ('new' | 'active' | 'stale') | null;
+  form?: (string | null) | Form;
+  leadOwner?: (string | null) | User;
+  assignedAt?: string | null;
+  assignedBy?: (string | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "redirects".
  */
 export interface Redirect {
@@ -926,6 +957,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'users';
         value: string | User;
+      } | null)
+    | ({
+        relationTo: 'leads';
+        value: string | Lead;
       } | null)
     | ({
         relationTo: 'redirects';
@@ -1141,6 +1176,8 @@ export interface PostsSelect<T extends boolean = true> {
         image?: T;
         description?: T;
       };
+  editorialStatus?: T;
+  publicationBlockedReason?: T;
   publishedAt?: T;
   authors?: T;
   populatedAuthors?:
@@ -1290,6 +1327,27 @@ export interface UsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "leads_select".
+ */
+export interface LeadsSelect<T extends boolean = true> {
+  name?: T;
+  email?: T;
+  company?: T;
+  message?: T;
+  lastAssignmentEmailAt?: T;
+  lastAssignmentEmailTo?: T;
+  lastAssignmentEmailMessageId?: T;
+  companySize?: T;
+  status?: T;
+  form?: T;
+  leadOwner?: T;
+  assignedAt?: T;
+  assignedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1606,6 +1664,23 @@ export interface Footer {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lead-routing".
+ */
+export interface LeadRouting {
+  id: string;
+  /**
+   * Users eligible to receive new leads (round-robin).
+   */
+  owners: (string | User)[];
+  /**
+   * Round-robin pointer (managed by hooks).
+   */
+  cursor?: number | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "header_select".
  */
 export interface HeaderSelect<T extends boolean = true> {
@@ -1646,6 +1721,17 @@ export interface FooterSelect<T extends boolean = true> {
             };
         id?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lead-routing_select".
+ */
+export interface LeadRoutingSelect<T extends boolean = true> {
+  owners?: T;
+  cursor?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

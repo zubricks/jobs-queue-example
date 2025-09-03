@@ -165,6 +165,24 @@ export const Posts: CollectionConfig<'posts'> = {
       ],
     },
     {
+      name: 'editorialStatus',
+      label: 'Editorial Status',
+      type: 'select',
+      defaultValue: 'inProgress',
+      options: [
+        { label: 'In Progress', value: 'inProgress' },
+        { label: 'Review', value: 'review' },
+        { label: 'Approved', value: 'approved' },
+      ],
+      admin: { position: 'sidebar' },
+    },
+    // (optional) surface why a publish was blocked
+    {
+      name: 'publicationBlockedReason',
+      type: 'text',
+      admin: { position: 'sidebar', readOnly: true },
+    },
+    {
       name: 'publishedAt',
       type: 'date',
       admin: {

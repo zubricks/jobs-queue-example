@@ -80,6 +80,54 @@ export const plugins: Plugin[] = [
         })
       },
     },
+    formSubmissionOverrides: {
+      hooks: {
+        afterChange: [
+          async ({ doc, req, operation }) => {
+            if (operation !== 'create') return
+
+            // submissionData is usually: [{ field: 'email', value: 'a@b.com' }, ...]
+            const sub = (doc as any).submissionData ?? []
+            const fields = Array.isArray(sub)
+              ? Object.fromEntries(
+                  sub
+                    .filter((p: any) => p && typeof p.field === 'string')
+                    .map((p: any) => [p.field, p.value]),
+                )
+              : sub // in case it's already an object
+
+            // If your form uses "fullName", this keeps working; otherwise it falls back to "name".
+            const name =
+              (typeof fields.fullName === 'string' && fields.fullName.trim()) ||
+              (typeof fields.name === 'string' && fields.name.trim()) ||
+              undefined
+
+            const email =
+              typeof fields.email === 'string' && fields.email.trim()
+                ? fields.email.trim()
+                : undefined
+
+            // If your select is single-value, this will stay a string.
+            // (Tiny guard in case the form field is accidentally set to hasMany.)
+            const companySize = Array.isArray(fields.companySize)
+              ? fields.companySize[0]
+              : fields.companySize
+
+            await req.payload.create({
+              collection: 'leads',
+              data: {
+                ...(name && { name }),
+                ...(email && { email }),
+                ...(fields.company && { company: fields.company }),
+                ...(fields.message && { message: fields.message }),
+                ...(companySize && { companySize }), // expects 'small' | 'medium' | 'large'
+                form: (doc as any).form,
+              },
+            })
+          },
+        ],
+      },
+    },
   }),
   searchPlugin({
     collections: ['posts'],

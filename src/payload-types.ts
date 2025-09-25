@@ -106,11 +106,13 @@ export interface Config {
     header: Header;
     footer: Footer;
     'lead-routing': LeadRouting;
+    'payload-jobs-stats': PayloadJobsStat;
   };
   globalsSelect: {
     header: HeaderSelect<false> | HeaderSelect<true>;
     footer: FooterSelect<false> | FooterSelect<true>;
     'lead-routing': LeadRoutingSelect<false> | LeadRoutingSelect<true>;
+    'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
   };
   locale: null;
   user: User & {
@@ -118,13 +120,17 @@ export interface Config {
   };
   jobs: {
     tasks: {
+      sendOwnerDigest: TaskSendOwnerDigest;
+      collectNewLeads: TaskCollectNewLeads;
       schedulePublish: TaskSchedulePublish;
       inline: {
         input: unknown;
         output: unknown;
       };
     };
-    workflows: unknown;
+    workflows: {
+      dailyLeadOwnerReminders: WorkflowDailyLeadOwnerReminders;
+    };
   };
 }
 export interface UserAuthOperations {
@@ -753,6 +759,8 @@ export interface Lead {
   lastAssignmentEmailAt?: string | null;
   lastAssignmentEmailTo?: string | null;
   lastAssignmentEmailMessageId?: string | null;
+  lastReminderEmailAt?: string | null;
+  reminderEmailCount?: number | null;
   /**
    * Employees
    */
@@ -891,7 +899,7 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'schedulePublish';
+        taskSlug: 'inline' | 'sendOwnerDigest' | 'collectNewLeads' | 'schedulePublish';
         taskID: string;
         input?:
           | {
@@ -921,13 +929,27 @@ export interface PayloadJob {
           | number
           | boolean
           | null;
+        parent?: {
+          taskSlug?: ('inline' | 'sendOwnerDigest' | 'collectNewLeads' | 'schedulePublish') | null;
+          taskID?: string | null;
+        };
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'schedulePublish') | null;
+  workflowSlug?: 'dailyLeadOwnerReminders' | null;
+  taskSlug?: ('inline' | 'sendOwnerDigest' | 'collectNewLeads' | 'schedulePublish') | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
+  meta?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1340,6 +1362,8 @@ export interface LeadsSelect<T extends boolean = true> {
   lastAssignmentEmailAt?: T;
   lastAssignmentEmailTo?: T;
   lastAssignmentEmailMessageId?: T;
+  lastReminderEmailAt?: T;
+  reminderEmailCount?: T;
   companySize?: T;
   status?: T;
   form?: T;
@@ -1563,12 +1587,20 @@ export interface PayloadJobsSelect<T extends boolean = true> {
         output?: T;
         state?: T;
         error?: T;
+        parent?:
+          | T
+          | {
+              taskSlug?: T;
+              taskID?: T;
+            };
         id?: T;
       };
+  workflowSlug?: T;
   taskSlug?: T;
   queue?: T;
   waitUntil?: T;
   processing?: T;
+  meta?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1681,6 +1713,24 @@ export interface LeadRouting {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs-stats".
+ */
+export interface PayloadJobsStat {
+  id: string;
+  stats?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "header_select".
  */
 export interface HeaderSelect<T extends boolean = true> {
@@ -1738,6 +1788,58 @@ export interface LeadRoutingSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs-stats_select".
+ */
+export interface PayloadJobsStatsSelect<T extends boolean = true> {
+  stats?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskSendOwnerDigest".
+ */
+export interface TaskSendOwnerDigest {
+  input: {
+    ownerId: string;
+    email: string;
+    leadIds:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
+  };
+  output: {
+    result: string;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskCollectNewLeads".
+ */
+export interface TaskCollectNewLeads {
+  input: {
+    sinceISO: string;
+  };
+  output: {
+    owners:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "TaskSchedulePublish".
  */
 export interface TaskSchedulePublish {
@@ -1757,6 +1859,15 @@ export interface TaskSchedulePublish {
     user?: (string | null) | User;
   };
   output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "WorkflowDailyLeadOwnerReminders".
+ */
+export interface WorkflowDailyLeadOwnerReminders {
+  input: {
+    sinceISO?: string | null;
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

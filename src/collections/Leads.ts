@@ -38,6 +38,18 @@ export const Leads: CollectionConfig = {
       admin: { position: 'sidebar' },
     },
     {
+      name: 'lastReminderEmailAt',
+      label: 'Last Reminder Email',
+      type: 'date',
+      admin: { position: 'sidebar', readOnly: true },
+    },
+    {
+      name: 'reminderEmailCount',
+      label: 'Reminder Count',
+      type: 'number',
+      admin: { position: 'sidebar', readOnly: true },
+    },
+    {
       name: 'companySize',
       type: 'select',
       options: [

@@ -18,6 +18,10 @@ import { defaultLexical } from '@/fields/defaultLexical'
 import { getServerSideURL } from './utilities/getURL'
 import { Leads } from './collections/Leads'
 import LeadRouting from 'LeadRouting'
+import { SendOwnerDigest } from './tasks/sendOwnerDigest'
+import { CollectNewLeads } from './tasks/collectNewLeads'
+import { QUEUES } from './jobs/queues'
+import { DailyLeadOwnerReminders } from './workflows/dailyLeadOwnerReminders'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -77,6 +81,7 @@ export default buildConfig({
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
   jobs: {
+    deleteJobOnComplete: false,
     access: {
       run: ({ req }: { req: PayloadRequest }): boolean => {
         // Allow logged in users to execute this endpoint (default)
@@ -89,6 +94,41 @@ export default buildConfig({
         return authHeader === `Bearer ${process.env.CRON_SECRET}`
       },
     },
-    tasks: [],
+    tasks: [SendOwnerDigest, CollectNewLeads],
+    addParentToTaskLog: true,
+    workflows: [DailyLeadOwnerReminders],
+    autoRun: [{ cron: '*/1 * * * *', queue: QUEUES.LEAD_REMINDERS, limit: 25 }],
+    jobsCollectionOverrides: ({ defaultJobsCollection }) => {
+      defaultJobsCollection.admin ||= {}
+      defaultJobsCollection.admin.hidden = false
+      return defaultJobsCollection
+    },
+  },
+  // manually run for testing only
+  onInit: async (payload) => {
+    // Safety: only do this when you explicitly ask for it
+    if (process.env.JOBS_RUN_LEAD_REMINDERS !== '1') return
+
+    // e.g., start-of-today so you don’t re-notify older leads
+    const now = new Date()
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    const sinceISO = startOfToday.toISOString()
+
+    // 1) Queue the workflow once (no waitUntil → due immediately)
+    const job = await payload.jobs.queue({
+      workflow: 'dailyLeadOwnerReminders',
+      input: { sinceISO },
+      queue: QUEUES.LEAD_REMINDERS,
+    })
+    payload.logger.info({ jobId: job?.id, sinceISO }, 'Queued dailyLeadOwnerReminders (manual)')
+
+    // 2) (Optional) Run the queue right now so you see emails instantly
+    if (process.env.JOBS_RUN_IMMEDIATELY === '1') {
+      const result = await payload.jobs.run({
+        queue: QUEUES.LEAD_REMINDERS,
+        limit: 25,
+      })
+      payload.logger.info({ result }, 'Ran lead-reminders queue once on init')
+    }
   },
 })

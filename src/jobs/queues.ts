@@ -7,5 +7,7 @@
 // the queue doesn’t trigger workflows directly; the queue holds jobs. The runner pulls jobs and that’s what ends up executing the workflow (or task).
 
 export const QUEUES = {
-  LEAD_REMINDERS: 'lead-reminders',
+  DEFAULT: 'default',
+  HOURLY: 'hourly',
+  NIGHTLY: 'nightly',
 } as const

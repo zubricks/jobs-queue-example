@@ -97,7 +97,7 @@ export default buildConfig({
     tasks: [SendOwnerDigest, CollectNewLeads],
     addParentToTaskLog: true,
     workflows: [DailyLeadOwnerReminders],
-    autoRun: [{ cron: '*/1 * * * *', queue: QUEUES.LEAD_REMINDERS, limit: 25 }],
+    autoRun: [{ cron: '*/1 * * * *', queue: QUEUES.NIGHTLY, limit: 25 }],
     jobsCollectionOverrides: ({ defaultJobsCollection }) => {
       defaultJobsCollection.admin ||= {}
       defaultJobsCollection.admin.hidden = false
@@ -118,14 +118,14 @@ export default buildConfig({
     const job = await payload.jobs.queue({
       workflow: 'dailyLeadOwnerReminders',
       input: { sinceISO },
-      queue: QUEUES.LEAD_REMINDERS,
+      queue: QUEUES.NIGHTLY,
     })
     payload.logger.info({ jobId: job?.id, sinceISO }, 'Queued dailyLeadOwnerReminders (manual)')
 
     // 2) (Optional) Run the queue right now so you see emails instantly
     if (process.env.JOBS_RUN_IMMEDIATELY === '1') {
       const result = await payload.jobs.run({
-        queue: QUEUES.LEAD_REMINDERS,
+        queue: QUEUES.NIGHTLY,
         limit: 25,
       })
       payload.logger.info({ result }, 'Ran lead-reminders queue once on init')
